@@ -34,6 +34,7 @@
   .tinput{display:flex;align-items:center;gap:8px;margin-bottom:12px} .tinput input{width:110px;font-size:18px;font-weight:800;text-align:center}
   .sum{padding:10px;background:#f0fdf4;border:2px solid #86efac;border-radius:10px;text-align:center;font-weight:800;color:#059669;margin-bottom:12px}
   .go{width:100%;padding:14px;background:#059669;color:#fff;border:0;border-radius:12px;font-size:18px;font-weight:900} .go:disabled{background:#cbd5e1}
+  .auto{margin-top:10px;padding:10px 12px;border-radius:10px;font-size:13.5px;font-weight:700;background:#dcfce7;color:#166534;border:1.5px solid #86efac} .auto.wait{background:#fef3c7;color:#92400e;border-color:#fcd34d}
   .empty{padding:30px;text-align:center;color:#94a3b8}
   ul{margin:6px 0 0;padding-left:20px} li{margin-bottom:4px}
   .small{font-size:13px;color:#475569}
@@ -48,8 +49,10 @@
       <div class="grid2"><div><label>요일</label><select id="fDay"></select></div><div><label>수업</label><select id="fSlot"></select></div></div>
       <label>타는 곳</label><select id="fPick"></select>
       <label>내리는 곳</label><select id="fDrop"></select>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;margin-top:12px"><input type="checkbox" id="fAuto" checked style="width:18px;height:18px"> 확실한 것은 올리자마자 자동 저장</label>
       <button class="add" id="fAdd">요청 올리기 (체험)</button>
-      <div class="small" style="margin-top:8px">"처음 가는 곳"을 고르면 시간표에 없는 정류장이라 추천이 나오지 않습니다.</div>
+      <div class="auto" id="fMsg" style="display:none"></div>
+      <div class="small" style="margin-top:8px">그 요일·수업에 이미 태우는 곳을 고르면 바로 시간표에 들어가고, 아니면 대기 요청으로 남습니다. "처음 가는 곳"은 추천이 나오지 않습니다.</div>
     </div></div>
     <div class="card"><div class="head s">이 기능이 하는 일</div><div class="body small">
       <ul>
@@ -58,10 +61,10 @@
         <li><b>시각 확인</b>: 그 요일에는 처음 가는 곳. 앞뒤 정류장에 맞춰 넣은 시각이라 선생님이 봐야 합니다 (5분 이내 78%).</li>
         <li><b>추천 없음</b>: 시간표에 없는 곳. 지금처럼 사람이 정합니다.</li>
         <li>"추천값 넣기"는 칸만 채웁니다. 저장은 지금처럼 <b>배차 완료</b>를 눌러야 됩니다.</li>
+        <li><b>확실한 것만 자동 저장</b>: 데스크가 신규 요청을 올릴 때 "근거 강함"이고 그 줄들의 호차가 모두 같으면, 사람 손 없이 바로 시간표에 들어갑니다. 수정내역에 "자동 배차완료"로 남고 되돌릴 수 있습니다.</li>
       </ul>
       <div style="margin-top:10px"><b>다음에 붙일 것 (대표님 결정)</b></div>
       <ul>
-        <li>"근거 강함"인 요청은 사람 손 없이 바로 시간표에 넣기</li>
         <li>아이가 끼거나 빠져 다른 아이 시각이 바뀔 때, 바뀔 시각 목록을 보여 주고 선생님 확인 후 저장</li>
         <li>차량 요청 화면에 "퇴원" 추가</li>
       </ul>
@@ -72,6 +75,7 @@
 </main>
 <script type="module">
 import { suggestDispatch, basisText } from './dispatchSuggestion.js';
+import { planAutoDispatch } from './autoDispatchSave.js';
 
 // ───── 지어낸 시간표 ─────
 const DAYS = ['월요일', '화요일', '수요일', '목요일', '금요일'];
@@ -198,7 +202,18 @@ $('fAdd').onclick = () => {
   const pick = $('fPick').value, drop = $('fDrop').value;
   if (!pick && !drop) { alert('하차만이면 내리는 곳을 골라 주세요.'); return; }
   const r = makeRequest($('fDay').value, $('fSlot').value, pick, drop, '');
-  requests.unshift(r); selected = r.id; form = { pickupVehicle: '1호', dropoffVehicle: '1호', sameVehicle: true, time: r.time === '하차만' ? '하차만' : '' };
+  requests.unshift(r);
+  // 확실한 것만 자동 저장: 운영 앱에 붙인 것과 같은 판단(planAutoDispatch)
+  const plan = $('fAuto').checked ? planAutoDispatch({ request: r, schedule, days: DAYS }) : { skip: '자동 저장을 꺼 둠' };
+  const msg = $('fMsg'); msg.style.display = 'block';
+  if (!plan.skip) {
+    plan.operations.forEach(o => schedule[o.day].push(o.entry));
+    Object.assign(r, { status: '배차완료', vehicle: plan.requestUpdate.vehicle, time: plan.requestUpdate.time });
+    msg.className = 'auto'; msg.textContent = '✅ 자동 배차됨: ' + r.name + ' · ' + r.day + ' ' + r.slot + ' ' + plan.summary + ' — 사람 손 없이 시간표에 들어갔습니다.';
+    selected = null; drawRequests(); drawWork(); return;
+  }
+  msg.className = 'auto wait'; msg.textContent = '대기 요청으로 남았습니다 (' + plan.skip + '). 차량 선생님이 확인해서 저장합니다.';
+  selected = r.id; form = { pickupVehicle: '1호', dropoffVehicle: '1호', sameVehicle: true, time: r.time === '하차만' ? '하차만' : '' };
   drawRequests(); drawWork(); if (window.innerWidth < 820) $('panel').scrollIntoView({ behavior: 'smooth' });
 };
 drawRequests(); drawWork();
