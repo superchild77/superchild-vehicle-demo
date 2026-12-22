@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>배차 관리 자동 추천 — 체험 화면</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:-apple-system,'Noto Sans KR','Malgun Gothic',sans-serif;background:#f1f5f9;color:#1e293b;font-size:15px;line-height:1.5}
+  header{background:#1e3a5f;color:#fff;padding:16px 20px} header h1{margin:0;font-size:20px} header p{margin:4px 0 0;font-size:13px;opacity:.85}
+  .notice{background:#fef3c7;border-bottom:2px solid #fcd34d;color:#78350f;padding:10px 20px;font-size:13.5px;font-weight:600}
+  main{max-width:1080px;margin:0 auto;padding:16px;display:grid;grid-template-columns:1fr 400px;gap:18px;align-items:start}
+  @media (max-width:820px){main{grid-template-columns:1fr}}
+  .card{background:#fff;border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.08);overflow:hidden;margin-bottom:16px}
+  .head{padding:12px 18px;font-weight:800;font-size:16px} .head.y{background:#fef3c7} .head.g{background:#059669;color:#fff} .head.s{background:#e2e8f0}
+  .body{padding:16px 18px}
+  .req{padding:12px 18px;border-bottom:1px solid #f0f0f0;cursor:pointer} .req:hover{background:#f8fafc} .req.on{background:#e0edff;border-left:5px solid #2563eb;padding-left:13px}
+  .req b{font-size:16px} .req .sub{font-size:13.5px;color:#555} .req .hint{font-size:12px;color:#94a3b8}
+  .done{font-size:11px;font-weight:800;color:#166534;background:#dcfce7;border-radius:6px;padding:1px 6px;margin-left:6px}
+  label{font-size:12.5px;font-weight:700;color:#475569;display:block;margin:8px 0 3px}
+  select,input{width:100%;padding:8px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:14px;background:#fff}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  button{font-family:inherit;cursor:pointer}
+  .add{margin-top:12px;width:100%;padding:10px;background:#1e3a5f;color:#fff;border:0;border-radius:10px;font-weight:800;font-size:14px}
+  .sel{background:#f0f7ff;border:2px solid #bfdbfe;border-radius:12px;padding:12px 14px;margin-bottom:14px} .sel b{font-size:19px}
+  .sug{background:#f8fafc;border:2px dashed #94a3b8;border-radius:12px;padding:14px;margin-bottom:16px}
+  .sug .ttl{font-size:14px;font-weight:800;color:#334155;margin-bottom:8px} .sug .ttl span{font-size:11px;background:#e2e8f0;color:#475569;border-radius:6px;padding:2px 6px;margin-left:4px}
+  .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700}
+  .chip{color:#fff;border-radius:8px;padding:2px 10px;font-weight:900} .time{font-size:18px;font-weight:900}
+  .trust{font-size:11.5px;font-weight:800;border-radius:6px;padding:2px 7px}
+  .why{font-size:12.5px;color:#64748b;margin:2px 0 8px} .warn{font-size:12.5px;color:#b45309;margin-bottom:4px} .none{color:#94a3b8}
+  .apply{width:100%;margin-top:8px;padding:10px 0;background:#fff;color:#1d4ed8;border:2px solid #1d4ed8;border-radius:10px;font-size:15px;font-weight:800}
+  .foot{font-size:11.5px;color:#94a3b8;margin-top:8px}
+  .veh{display:flex;gap:6px;margin:6px 0 10px} .veh button{flex:1;padding:12px 0;font-size:17px;font-weight:900;border-radius:10px;background:#fff}
+  .kids{max-height:190px;overflow:auto;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:12px;font-size:13.5px}
+  .kids div{padding:6px 10px;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;gap:8px} .kids .new{background:#dcfce7;font-weight:700}
+  .tinput{display:flex;align-items:center;gap:8px;margin-bottom:12px} .tinput input{width:110px;font-size:18px;font-weight:800;text-align:center}
+  .sum{padding:10px;background:#f0fdf4;border:2px solid #86efac;border-radius:10px;text-align:center;font-weight:800;color:#059669;margin-bottom:12px}
+  .go{width:100%;padding:14px;background:#059669;color:#fff;border:0;border-radius:12px;font-size:18px;font-weight:900} .go:disabled{background:#cbd5e1}
+  .empty{padding:30px;text-align:center;color:#94a3b8}
+  ul{margin:6px 0 0;padding-left:20px} li{margin-bottom:4px}
+  .small{font-size:13px;color:#475569}
+</style></head>
+<body>
+<header><h1>배차 관리 자동 추천 — 체험 화면</h1><p>슈퍼차일드 차량 관리 앱에 붙일 기능을 미리 눌러 보는 화면입니다 (검토용)</p></header>
+<div class="notice">⚠ 여기 나오는 원생·정류장·시간표는 모두 지어낸 것입니다. 실제 자료가 아니고, 여기서 누른 것은 어디에도 저장되지 않습니다. 새로 고치면 처음으로 돌아갑니다.</div>
+<main>
+  <div>
+    <div class="card"><div class="head y">🔔 대기중 요청 <span id="count"></span></div><div id="requests"></div></div>
+    <div class="card"><div class="head s">직접 요청 만들어 보기</div><div class="body">
+      <div class="grid2"><div><label>요일</label><select id="fDay"></select></div><div><label>수업</label><select id="fSlot"></select></div></div>
+      <label>타는 곳</label><select id="fPick"></select>
+      <label>내리는 곳</label><select id="fDrop"></select>
+      <button class="add" id="fAdd">요청 올리기 (체험)</button>
+      <div class="small" style="margin-top:8px">"처음 가는 곳"을 고르면 시간표에 없는 정류장이라 추천이 나오지 않습니다.</div>
+    </div></div>
+    <div class="card"><div class="head s">이 기능이 하는 일</div><div class="body small">
+      <ul>
+        <li>요청을 누르면, <b>지금 시간표에서 그 정류장을 이미 태우는 호차와 시각</b>을 찾아 추천합니다.</li>
+        <li><b>근거 강함</b>: 그 요일·수업에 이미 태우는 곳. 시험에서 호차 100%, 시각 5분 이내 100%.</li>
+        <li><b>시각 확인</b>: 그 요일에는 처음 가는 곳. 앞뒤 정류장에 맞춰 넣은 시각이라 선생님이 봐야 합니다 (5분 이내 78%).</li>
+        <li><b>추천 없음</b>: 시간표에 없는 곳. 지금처럼 사람이 정합니다.</li>
+        <li>"추천값 넣기"는 칸만 채웁니다. 저장은 지금처럼 <b>배차 완료</b>를 눌러야 됩니다.</li>
+      </ul>
+      <div style="margin-top:10px"><b>다음에 붙일 것 (대표님 결정)</b></div>
+      <ul>
+        <li>"근거 강함"인 요청은 사람 손 없이 바로 시간표에 넣기</li>
+        <li>아이가 끼거나 빠져 다른 아이 시각이 바뀔 때, 바뀔 시각 목록을 보여 주고 선생님 확인 후 저장</li>
+        <li>차량 요청 화면에 "퇴원" 추가</li>
+      </ul>
+      <div style="margin-top:10px">쓰면서 이상한 점, 실제 운행과 안 맞는 점을 알려 주세요.</div>
+    </div></div>
+  </div>
+  <div class="card" id="panel"><div class="head g">🚐 배차하기</div><div id="work"><div class="empty">왼쪽에서 요청을 눌러 주세요</div></div></div>
+</main>
+<script type="module">
+import { suggestDispatch, basisText } from './dispatchSuggestion.js';
+
+// ───── 지어낸 시간표 ─────
+const DAYS = ['월요일', '화요일', '수요일', '목요일', '금요일'];
+const SLOTS = ['4시', '5시'];
+const COLOR = { '1호': '#2563EB', '2호': '#DB2777', '3호': '#059669' };
+const STOPS = [ // 정류장, 호차, 수업 시작 몇 분 전에 태우는지, 안 가는 요일
+  ['가나단지 정문', '1호', 50, []], ['다라단지', '1호', 44, ['수요일']], ['마바단지 후문', '1호', 37, []],
+  ['사아단지', '2호', 48, ['화요일']], ['자차단지 정문', '2호', 40, ['수요일', '금요일']], ['카타빌', '2호', 33, []],
+  ['파하마을', '3호', 45, []], ['거너타운 정문', '3호', 36, ['목요일']],
+];
+const NEW_STOP = '처음 가는 곳 (새마을아파트)';
+const schedule = Object.fromEntries(DAYS.map(d => [d, []]));
+let seq = 0;
+DAYS.forEach((day, di) => SLOTS.forEach((slot, si) => STOPS.forEach(([stop, vehicle, before, skip], i) => {
+  if (skip.includes(day)) return;
+  const hour = Number(slot[0]) - 1, minute = 60 - before + (di % 2 ? 2 : 0);   // 요일마다 시각이 조금 다르다
+  for (let k = 0; k < 1 + ((i + di + si) % 2); k += 1) {
+    seq += 1;
+    schedule[day].push({ id: 'e' + seq, slot, vehicle, time: hour + ':' + String(minute).padStart(2, '0'), name: '원생' + seq, location: stop, phone: '', note: '' });
+  }
+})));
+
+// ───── 지어낸 요청 ─────
+let rseq = 0;
+const makeRequest = (day, slot, pick, drop, hint) => {
+  rseq += 1;
+  const dropOnly = !pick;
+  return { id: 'r' + rseq, type: '신규', name: '새원생' + rseq, day, slot, pickupLocation: pick, dropoffLocation: drop && drop !== pick ? drop : '',
+    location: dropOnly ? drop : (drop && drop !== pick ? pick + '/하차.' + drop : pick), serviceType: dropOnly ? 'dropoff_only' : 'round', time: dropOnly ? '하차만' : '', status: '대기중', hint };
+};
+const requests = [
+  makeRequest('월요일', '5시', '가나단지 정문', '', '그 요일·수업에 이미 태우는 곳'),
+  makeRequest('수요일', '5시', '다라단지', '', '수요일에는 처음 가는 곳'),
+  makeRequest('화요일', '4시', '카타빌', '파하마을', '타는 곳과 내리는 곳의 호차가 다름'),
+  makeRequest('월요일', '5시', '', '카타빌', '하차만'),
+  makeRequest('금요일', '5시', NEW_STOP, '', '시간표에 없는 곳'),
+];
+
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+let selected = null, form = null;
+const TRUST = { same: ['근거 강함', '#166534', '#DCFCE7'], neighbor: ['시각 확인', '#92400E', '#FEF3C7'], usual: ['시각 꼭 확인', '#991B1B', '#FEE2E2'] };
+
+function drawRequests() {
+  const pending = requests.filter(r => r.status === '대기중');
+  $('count').textContent = pending.length + '건';
+  $('requests').textContent = '';
+  requests.forEach(r => {
+    const row = el('div', 'req' + (selected === r.id ? ' on' : ''));
+    const name = el('b', '', r.name); row.append(name);
+    if (r.status !== '대기중') name.after(el('span', 'done', '배차완료 ' + r.vehicle + ' ' + r.time));
+    row.append(el('div', 'sub', '📅 ' + r.day + ' ⏰ ' + r.slot + ' · ' + [r.pickupLocation ? '🚐 ' + r.pickupLocation : '', r.pickupLocation ? (r.dropoffLocation ? '🏠 ' + r.dropoffLocation : '') : '🏠 ' + r.location + ' (하차만)'].filter(Boolean).join(' → ')));
+    if (r.hint) row.append(el('div', 'hint', '예: ' + r.hint));
+    if (r.status === '대기중') row.onclick = () => { selected = r.id; form = { pickupVehicle: '1호', dropoffVehicle: '1호', sameVehicle: true, time: r.time === '하차만' ? '하차만' : '' }; drawRequests(); drawWork(); if (window.innerWidth < 820) $('panel').scrollIntoView({ behavior: 'smooth' }); };
+    $('requests').append(row);
+  });
+}
+
+function chip(vehicle) { const c = el('span', 'chip', vehicle); c.style.background = COLOR[vehicle]; return c; }
+
+function drawWork() {
+  const work = $('work'); work.textContent = '';
+  const r = requests.find(x => x.id === selected && x.status === '대기중');
+  if (!r) { work.append(el('div', 'empty', '왼쪽에서 요청을 눌러 주세요')); return; }
+  const body = el('div', 'body'); work.append(body);
+  const sel = el('div', 'sel'); sel.append(el('div', 'small', '▼ 선택된 원생'), el('b', '', r.name), el('div', '', '📅 ' + r.day + ' ⏰ ' + r.slot), el('div', '', (r.pickupLocation ? '🚐 ' + r.pickupLocation : '') + (r.dropoffLocation ? ' 🏠 ' + r.dropoffLocation : '')));
+  body.append(sel);
+
+  // 자동 추천 칸 (운영 앱에 붙인 것과 같은 계산)
+  const s = suggestDispatch({ schedule, days: DAYS, request: r, today: '' });
+  const box = el('div', 'sug'); const ttl = el('div', 'ttl', '자동 추천 '); ttl.append(el('span', '', '테스트')); box.append(ttl);
+  if (s.pickup) {
+    const row = el('div', 'row'); row.append('승차 ');
+    if (s.pickup.vehicle) { row.append(chip(s.pickup.vehicle), el('span', 'time', s.pickup.time || '시각 모름')); const t = TRUST[s.pickup.timeBasis]; if (t) { const tag = el('span', 'trust', t[0]); tag.style.color = t[1]; tag.style.background = t[2]; row.append(tag); } }
+    else row.append(el('span', 'none', '추천 없음'));
+    box.append(row, el('div', 'why', '정류장으로 읽은 이름: ' + s.pickup.stop + (s.pickup.gate ? ' · ' + s.pickup.gate : '') + (s.pickup.vehicle ? ' — ' + basisText(s.pickup) : '')));
+  }
+  if (s.dropoff) {
+    const row = el('div', 'row'); row.append('하차 '); row.append(s.dropoff.vehicle ? chip(s.dropoff.vehicle) : el('span', 'none', '추천 없음'));
+    box.append(row, el('div', 'why', '정류장으로 읽은 이름: ' + s.dropoff.stop + (s.dropoff.vehicle ? ' — ' + basisText(s.dropoff) : '')));
+  }
+  s.notes.forEach(n => box.append(el('div', 'warn', '⚠ ' + n)));
+  if (s.form) { const b = el('button', 'apply', '추천값 넣기'); b.onclick = () => { form = { ...form, ...s.form }; drawWork(); }; box.append(b); }
+  box.append(el('div', 'foot', '지금 시간표의 다른 원생 배차를 보고 낸 초안입니다. 넣은 뒤에도 고칠 수 있고, 저장은 아래 배차 완료를 눌러야 됩니다.'));
+  body.append(box);
+
+  const vehicles = (label, key) => {
+    body.append(el('div', '', label)); const wrap = el('div', 'veh');
+    Object.keys(COLOR).forEach(v => { const on = form[key] === v; const b = el('button', '', v); b.style.border = '3px solid ' + (on ? COLOR[v] : '#d1d5db'); b.style.background = on ? COLOR[v] : '#fff'; b.style.color = on ? '#fff' : COLOR[v];
+      b.onclick = () => { form[key] = v; if (key === 'pickupVehicle' && form.sameVehicle) form.dropoffVehicle = v; if (key === 'dropoffVehicle') form.sameVehicle = form.dropoffVehicle === form.pickupVehicle; drawWork(); }; wrap.append(b); });
+    body.append(wrap);
+  };
+  const hachaOnly = r.time === '하차만';
+  vehicles(hachaOnly ? '하차 호 선택' : form.sameVehicle ? '호 선택' : '🚐 승차 호 선택', 'pickupVehicle');
+  const kids = el('div', 'kids');
+  schedule[r.day].filter(e => e.slot === r.slot && e.vehicle === form.pickupVehicle).sort((a, b) => a.time.localeCompare(b.time, 'ko', { numeric: true }))
+    .forEach(e => { const d = el('div'); d.append(el('span', '', e.name + ' · ' + e.location), el('b', '', e.time)); kids.append(d); });
+  if (!kids.children.length) kids.append(el('div', '', '이 호차에 배정된 원생이 없습니다'));
+  body.append(el('div', 'small', '같은 시간대 ' + form.pickupVehicle + ' 원생'), kids);
+  if (!hachaOnly && !form.sameVehicle) vehicles('🏠 하차 호 선택', 'dropoffVehicle');
+  if (!hachaOnly) {
+    const t = el('div', 'tinput'); t.append('탑승시간 '); const input = el('input'); input.value = form.time; input.placeholder = '예: 4:25';
+    input.onchange = () => { form.time = input.value.trim(); drawWork(); }; t.append(input); body.append(t);
+  }
+  const ready = hachaOnly || /^\d{1,2}:\d{2}$/.test(form.time);
+  if (ready) body.append(el('div', 'sum', hachaOnly ? form.pickupVehicle + '에서 하차만' : form.pickupVehicle + '에서 ' + form.time.replace(':', '시 ') + '분 승차' + (form.sameVehicle ? '' : ' · 하차는 ' + form.dropoffVehicle)));
+  const go = el('button', 'go', '✓ 배차 완료 (체험)'); go.disabled = !ready;
+  go.onclick = () => {
+    seq += 1;
+    schedule[r.day].push({ id: 'e' + seq, slot: r.slot, vehicle: form.pickupVehicle, time: hachaOnly ? '하차만' : form.time, name: r.name, location: r.location.startsWith(NEW_STOP) ? r.location : (hachaOnly ? '하차만/' + r.location : r.location), phone: '', note: '', ...(hachaOnly ? { ridePart: 'dropoff' } : {}) });
+    Object.assign(r, { status: '배차완료', vehicle: form.pickupVehicle, time: hachaOnly ? '하차만' : form.time });
+    selected = null; drawRequests(); drawWork();
+    $('work').firstChild.textContent = r.name + ' 원생이 ' + r.day + ' ' + r.slot + ' 시간표에 들어갔습니다 (체험). 같은 곳으로 요청을 또 만들어 보면 추천 근거에 포함됩니다.';
+  };
+  body.append(go);
+}
+
+// ───── 직접 만들어 보기 ─────
+const fill = (id, values) => values.forEach(v => { const [value, label] = Array.isArray(v) ? v : [v, v]; const o = el('option', '', label); o.value = value; $(id).append(o); });
+fill('fDay', DAYS); fill('fSlot', SLOTS);
+const places = STOPS.map(x => x[0]).concat([NEW_STOP]);
+fill('fPick', places.concat([['', '(타지 않음 — 하차만)']])); fill('fDrop', [['', '타는 곳과 같음']].concat(places));
+$('fAdd').onclick = () => {
+  const pick = $('fPick').value, drop = $('fDrop').value;
+  if (!pick && !drop) { alert('하차만이면 내리는 곳을 골라 주세요.'); return; }
+  const r = makeRequest($('fDay').value, $('fSlot').value, pick, drop, '');
+  requests.unshift(r); selected = r.id; form = { pickupVehicle: '1호', dropoffVehicle: '1호', sameVehicle: true, time: r.time === '하차만' ? '하차만' : '' };
+  drawRequests(); drawWork(); if (window.innerWidth < 820) $('panel').scrollIntoView({ behavior: 'smooth' });
+};
+drawRequests(); drawWork();
+</script>
+</body></html>
