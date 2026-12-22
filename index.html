@@ -56,6 +56,14 @@
       <div class="auto" id="fMsg" style="display:none"></div>
       <div class="small" style="margin-top:8px">그 요일·수업에 이미 태우는 곳을 고르면 바로 시간표에 들어가고, 아니면 대기 요청으로 남습니다. "처음 가는 곳"은 추천이 나오지 않습니다.</div>
     </div></div>
+    <div class="card" id="wReviewCard" style="display:none"><div class="head s">🚪 퇴원 확인 (차량 선생님 화면) <span id="wCount"></span></div><div id="wReview"></div></div>
+    <div class="card"><div class="head s">퇴원 올려 보기 (데스크 화면)</div><div class="body">
+      <label>원생</label><select id="wChild"></select>
+      <label>마지막 탑승일</label><input type="date" id="wDate">
+      <button class="add" id="wAdd" style="background:#475569">🚪 퇴원 등록 (체험)</button>
+      <div class="auto" id="wMsg" style="display:none"></div>
+      <div class="small" style="margin-top:8px">마지막 탑승일이 이미 지난 날짜면 시간표에서 바로 빠지고, 앞으로 올 날짜면 그 날짜가 지날 때 빠집니다. 시각 안은 마지막 탑승일이 지난 뒤에 고를 수 있습니다.</div>
+    </div></div>
     <div class="card"><div class="head s">이 기능이 하는 일</div><div class="body small">
       <ul>
         <li>요청을 누르면, <b>지금 시간표에서 그 정류장을 이미 태우는 호차와 시각</b>을 찾아 추천합니다.</li>
@@ -64,13 +72,9 @@
         <li><b>추천 없음</b>: 시간표에 없는 곳. 지금처럼 사람이 정합니다.</li>
         <li>"추천값 넣기"는 칸만 채웁니다. 저장은 지금처럼 <b>배차 확정</b>을 눌러야 됩니다.</li>
         <li><b>확실한 것만 자동 저장</b>: 데스크가 신규 요청을 올릴 때 "근거 강함"이고 그 줄들의 호차가 모두 같으면, 사람 손 없이 바로 시간표에 들어갑니다. 수정내역에 "자동 배차완료"로 남고 되돌릴 수 있습니다.</li>
-      </ul>
         <li><b>시각 재설정안</b>: 새 아이를 끼울 자리가 3분 이상 모자라 보이면, 앞 정류장 원생들의 시각을 당기는 안을 목록으로 보여 줍니다. 선생님이 "이 안으로 넣기"를 눌러야 들어가고, 배차 확정을 눌러야 저장됩니다.</li>
       </ul>
-      <div style="margin-top:10px"><b>다음에 붙일 것 (대표님 결정)</b></div>
-      <ul>
-        <li>아이가 빠질 때(퇴원) 남은 아이들 시각을 다시 맞추는 안</li>
-        <li>차량 요청 화면에 "퇴원" 추가</li>
+        <li><b>퇴원</b>: 데스크가 원생과 마지막 탑승일을 올리면 시간표의 그 원생 줄에 날짜가 들어가고, 날짜가 지나면 자동으로 빠집니다. 차량 선생님 화면에는 "퇴원 확인"이 뜨고, 그 정류장이 비어 앞 정류장을 늦출 수 있으면 안을 보여 줍니다. 선생님이 골라야 시각이 바뀝니다.</li>
       </ul>
       <div style="margin-top:10px">쓰면서 이상한 점, 실제 운행과 안 맞는 점을 알려 주세요.</div>
     </div></div>
@@ -80,6 +84,7 @@
 <script type="module">
 import { suggestDispatch, basisText } from './dispatchSuggestion.js';
 import { planAutoDispatch } from './autoDispatchSave.js';
+import { buildWithdrawalRequest, childRows, isWithdrawalRequest, planWithdrawalApply, planWithdrawalCancel, planWithdrawalConfirm, withdrawalReview } from './withdrawal.js';
 
 // ───── 지어낸 시간표 ─────
 const DAYS = ['월요일', '화요일', '수요일', '목요일', '금요일'];
@@ -125,10 +130,10 @@ let selected = null, form = null;
 const TRUST = { same: ['근거 강함', '#166534', '#DCFCE7'], neighbor: ['시각 확인', '#92400E', '#FEF3C7'], usual: ['시각 꼭 확인', '#991B1B', '#FEE2E2'] };
 
 function drawRequests() {
-  const pending = requests.filter(r => r.status === '대기중');
+  const pending = requests.filter(r => r.status === '대기중' && !isWithdrawalRequest(r));
   $('count').textContent = pending.length + '건';
   $('requests').textContent = '';
-  requests.forEach(r => {
+  requests.filter(r => !isWithdrawalRequest(r)).forEach(r => {
     const row = el('div', 'req' + (selected === r.id ? ' on' : ''));
     const name = el('b', '', r.name); row.append(name);
     if (r.status !== '대기중') name.after(el('span', 'done', '배차완료 ' + r.vehicle + ' ' + r.time));
@@ -232,6 +237,75 @@ $('fAdd').onclick = () => {
   selected = r.id; form = { pickupVehicle: '1호', dropoffVehicle: '1호', sameVehicle: true, time: r.time === '하차만' ? '하차만' : '' };
   drawRequests(); drawWork(); if (window.innerWidth < 820) $('panel').scrollIntoView({ behavior: 'smooth' });
 };
+
+// ───── 퇴원 (운영 앱에 붙인 것과 같은 계산: withdrawal.js) ─────
+const pad2 = n => String(n).padStart(2, '0');
+const dateText = d => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+const today = dateText(new Date());
+const shortDate = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? Number(m[2]) + '월 ' + Number(m[3]) + '일' : iso; };
+const applyOps = ops => ops.forEach(o => {
+  const list = schedule[o.day]; const i = list.findIndex(e => e.id === o.id);
+  if (o.type === 'add') list.push(o.entry); else if (i < 0) return; else if (o.type === 'update') list[i] = { ...list[i], ...o.updates }; else if (o.type === 'remove') list.splice(i, 1);
+});
+const STATE = { applied: '마지막 탑승일 들어감', pending: '아직 안 들어감', gone: '시간표에서 빠짐', other: '다른 원생의 줄' };
+const wPicked = {};
+function drawChildren() {
+  const keep = $('wChild').value; $('wChild').textContent = '';
+  // 월요일 4시 원생들. 혼자 타는 정류장(자차단지 정문)의 원생을 빼면 시각 안이 나온다
+  const list = schedule['월요일'].filter(e => e.slot === '4시' && !e.endDate);
+  const alone = stop => list.filter(e => e.location === stop).length === 1;
+  list.sort((a, b) => (b.location === '자차단지 정문') - (a.location === '자차단지 정문'));
+  fill('wChild', list.map(e => [e.name, e.name + ' · 월 4시 ' + e.vehicle + ' ' + e.time + ' ' + e.location + (e.location === '자차단지 정문' && alone(e.location) ? ' (빼면 시각 안이 나오는 예)' : alone(e.location) ? ' (혼자 타는 곳)' : '')]));
+  if ([...$('wChild').options].some(o => o.value === keep)) $('wChild').value = keep;
+}
+function drawWithdrawals() {
+  const list = requests.filter(r => r.status === '대기중' && isWithdrawalRequest(r));
+  $('wReviewCard').style.display = list.length ? 'block' : 'none'; $('wCount').textContent = list.length + '건'; $('wReview').textContent = '';
+  list.forEach(r => {
+    const card = el('div', 'body'); card.style.borderBottom = '1px solid #f0f0f0';
+    const head = el('div', 'row'); head.append(el('b', '', r.name), el('span', 'trust', '퇴원'), el('span', '', '마지막 탑승 ' + shortDate(r.endDate))); head.children[1].style.cssText = 'background:#e2e8f0;color:#334155'; head.children[2].style.color = '#b45309'; card.append(head);
+    const after = today > r.endDate;
+    const keys = [];
+    withdrawalReview({ request: r, schedule, days: DAYS, today }).forEach(item => {
+      const line = el('div', 'why', item.day + ' ' + item.slot + ' ' + item.vehicle + ' ' + item.time + ' ' + item.location + ' · ' + (STATE[item.state] || item.state)); line.style.margin = '6px 0 2px'; card.append(line);
+      if (item.note) card.append(el('div', 'foot', item.note));
+      if (item.proposal) {
+        const box = el('label', 'shift'); box.style.display = 'block'; box.style.margin = '6px 0 0';
+        const top = el('div', 'sttl'); const check = el('input'); check.type = 'checkbox'; check.style.cssText = 'width:16px;height:16px;margin-right:6px;vertical-align:-2px'; check.disabled = !after; check.checked = after && Boolean(wPicked[r.id + item.proposal.key]);
+        check.onchange = () => { wPicked[r.id + item.proposal.key] = check.checked; drawWithdrawals(); };
+        top.append(check, '시각 재설정안 — ' + item.proposal.stop + ' 이(가) 비면 앞 정류장 ' + item.proposal.delay + '분 늦추기 (원생 ' + item.proposal.rows.length + '명)'); box.append(top);
+        const groups = new Map(); item.proposal.rows.forEach(x => { const k = x.stop + ' ' + x.from + ' → ' + x.to; groups.set(k, (groups.get(k) || 0) + 1); });
+        groups.forEach((n, k) => box.append(el('div', '', k + ' (' + n + '명)')));
+        box.append(el('div', 'sfoot', after ? '가정으로 계산한 안입니다. 고르고 확인을 누르면 위 시각으로 바뀝니다. 학부모 안내는 선생님이 판단합니다.' : '마지막 탑승일이 지난 뒤(' + shortDate(r.endDate) + ' 다음 날부터) 고를 수 있습니다.'));
+        card.append(box);
+        if (check.checked) keys.push(item.proposal.key);
+      }
+    });
+    const buttons = el('div', 'row'); buttons.style.marginTop = '10px';
+    const ok = el('button', 'add', keys.length ? '확인 (고른 시각 안 적용)' : '확인 (시각 그대로)'); ok.style.cssText = 'margin:0;flex:2;background:#475569';
+    ok.onclick = () => { const plan = planWithdrawalConfirm({ request: r, schedule, days: DAYS, today, proposalKeys: keys }); applyOps(plan.operations); Object.assign(r, plan.requestUpdate); note('✅ ' + r.name + ' 퇴원 확인 — ' + plan.summary + ' (체험)'); drawAll(); };
+    const no = el('button', 'apply2', '등록 취소'); no.style.cssText = 'margin:0;flex:1;color:#b91c1c;border-color:#fca5a5';
+    no.onclick = () => { const plan = planWithdrawalCancel({ request: r, schedule }); applyOps(plan.operations); Object.assign(r, plan.requestUpdate); note('퇴원 등록을 취소했습니다. 넣었던 마지막 탑승일을 지웠습니다' + (plan.gone ? ' (이미 빠진 ' + plan.gone + '줄은 운영 앱에서는 휴지통에서 복구)' : '') + '.'); drawAll(); };
+    buttons.append(ok, no); card.append(buttons);
+    $('wReview').append(card);
+  });
+}
+const note = text => { const m = $('wMsg'); m.style.display = 'block'; m.className = 'auto'; m.textContent = text; };
+const drawAll = () => { drawChildren(); drawWithdrawals(); drawRequests(); drawWork(); };
+{ const y = new Date(); y.setDate(y.getDate() - 1); $('wDate').value = dateText(y); }
+$('wAdd').onclick = () => {
+  const name = $('wChild').value, endDate = $('wDate').value;
+  if (!name || !endDate) { alert('원생과 마지막 탑승일을 골라 주세요.'); return; }
+  const rows = childRows({ schedule, days: DAYS, name, phone: '', today });
+  const r = buildWithdrawalRequest({ rows, endDate, id: 'w' + (rseq += 1), createdAt: new Date().toISOString() });
+  if (!r) { alert('시간표에서 그 원생 줄을 찾지 못했습니다.'); return; }
+  requests.unshift(r);
+  const plan = planWithdrawalApply({ request: r, schedule, today });
+  if (!plan.skip) { applyOps(plan.operations); Object.assign(r, plan.requestUpdate); }
+  note('🚪 ' + name + ' 퇴원 등록 — ' + (endDate < today ? '이미 지난 날짜라 시간표에서 바로 빠졌습니다.' : '시간표 줄에 마지막 탑승일 ' + shortDate(endDate) + '이 들어갔습니다.') + ' 위 "퇴원 확인"에 차량 선생님이 볼 내용이 떴습니다.');
+  drawAll(); $('wReviewCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+};
+drawChildren(); drawWithdrawals();
 drawRequests(); drawWork();
 </script>
 </body></html>

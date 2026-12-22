@@ -170,6 +170,42 @@ const insertionPlan = (rows, { day, start }, vehicle, stop, fitted) => {
   return { minutes: Math.round(nextTime - fromStop), pull, stops: before.map(([name]) => name), last: false };
 };
 
+/**
+ * 정류장 하나가 비게 될 때(퇴원), 앞 정류장들을 늦추는 안을 만든다 (끼워 넣을 때의 반대쪽).
+ *   rows 는 빠지는 원생의 줄을 이미 뺀 기록이다. 그 요일·수업·호차 동선에 그 정류장이 아직 남아 있으면(다른 원생이 탐) 안을 내지 않는다.
+ *   빠지는 정류장의 앞 정류장 P 와 뒤 정류장 N 을 다른 바퀴에서 "사이에 다른 정류장 없이" 이어 간 간격 중 가장 길었던 값을
+ *   P→N 직행 시간으로 보고, 지금 P~N 간격이 그보다 MIN_PULL 분 이상 크면 P 와 그 앞 정류장을 그 차이만큼 늦춘다
+ *   (N 과 그 뒤, 학원 도착은 그대로). 늦추는 쪽은 학원 도착이 늦어질 수 있어, 당길 때(가장 짧은 간격)보다 조심스럽게 잡는다.
+ * → { delay(늦추는 분, 0 이면 안 없음), stops(늦출 정류장 이름들), reason: 'ok'|'shared'|'first'|'last'|'unknown'|'small'|'empty' }
+ */
+export const removalPlan = (rows, { day, start }, vehicle, stop, time) => {
+  const runs = pickupRuns(rows);
+  const key = `${day}|${start}|${vehicle}`;
+  const today = runs.get(key);
+  const none = reason => ({ delay: 0, stops: [], reason });
+  if (!today || !today.size) return none('empty');
+  if (today.has(stop)) return none('shared');
+  const ordered = [...today].sort((a, b) => a[1] - b[1]);
+  const before = ordered.filter(([, at]) => at <= time);
+  const after = ordered.filter(([, at]) => at > time);
+  if (!after.length) return none('last');
+  if (!before.length) return none('first');
+  const [prev, prevTime] = before.at(-1);
+  const [next, nextTime] = after[0];
+  const gaps = [];
+  for (const [runKey, stops] of runs) {
+    if (runKey === key || !stops.has(prev) || !stops.has(next)) continue;
+    const [from, to] = [stops.get(prev), stops.get(next)];
+    if (to - from <= 0 || to - from > NEIGHBOR_MAX_GAP) continue;
+    if ([...stops].some(([name, at]) => name !== prev && name !== next && at > from && at < to)) continue; // 사이에 들르는 곳이 있으면 직행이 아니다
+    gaps.push(to - from);
+  }
+  if (!gaps.length) return none('unknown');
+  const delay = Math.round(nextTime - prevTime - Math.max(...gaps));
+  if (delay < MIN_PULL) return none('small');
+  return { delay, stops: before.map(([name]) => name), reason: 'ok' };
+};
+
 const countsText = counts => [...counts].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([v, n]) => `${v} ${n}명`).join(', ');
 
 /**
