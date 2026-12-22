@@ -30,7 +30,9 @@
   .foot{font-size:11.5px;color:#94a3b8;margin-top:8px}
   .veh{display:flex;gap:6px;margin:6px 0 10px} .veh button{flex:1;padding:12px 0;font-size:17px;font-weight:900;border-radius:10px;background:#fff}
   .kids{max-height:190px;overflow:auto;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:12px;font-size:13.5px}
-  .kids div{padding:6px 10px;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;gap:8px} .kids .new{background:#dcfce7;font-weight:700}
+  .kids div{padding:6px 10px;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;gap:8px} .kids .new{background:#fef3c7;font-weight:700}
+  .shift{margin-top:10px;padding:10px;background:#fffbeb;border:1.5px solid #fcd34d;border-radius:10px;font-size:12.5px;color:#78350f;line-height:1.6} .shift .sttl{font-size:13px;font-weight:800;color:#92400e;margin-bottom:4px} .shift .sfoot{font-size:11.5px;color:#92400e;margin-top:6px}
+  .apply2{width:100%;margin-top:8px;padding:8px 0;background:#fff;color:#b45309;border:2px solid #d97706;border-radius:10px;font-size:14px;font-weight:800}
   .tinput{display:flex;align-items:center;gap:8px;margin-bottom:12px} .tinput input{width:110px;font-size:18px;font-weight:800;text-align:center}
   .sum{padding:10px;background:#f0fdf4;border:2px solid #86efac;border-radius:10px;text-align:center;font-weight:800;color:#059669;margin-bottom:12px}
   .go{width:100%;padding:14px;background:#059669;color:#fff;border:0;border-radius:12px;font-size:18px;font-weight:900} .go:disabled{background:#cbd5e1}
@@ -60,12 +62,14 @@
         <li><b>근거 강함</b>: 그 요일·수업에 이미 태우는 곳. 시험에서 호차 100%, 시각 5분 이내 100%.</li>
         <li><b>시각 확인</b>: 그 요일에는 처음 가는 곳. 앞뒤 정류장에 맞춰 넣은 시각이라 선생님이 봐야 합니다 (5분 이내 78%).</li>
         <li><b>추천 없음</b>: 시간표에 없는 곳. 지금처럼 사람이 정합니다.</li>
-        <li>"추천값 넣기"는 칸만 채웁니다. 저장은 지금처럼 <b>배차 완료</b>를 눌러야 됩니다.</li>
+        <li>"추천값 넣기"는 칸만 채웁니다. 저장은 지금처럼 <b>배차 확정</b>을 눌러야 됩니다.</li>
         <li><b>확실한 것만 자동 저장</b>: 데스크가 신규 요청을 올릴 때 "근거 강함"이고 그 줄들의 호차가 모두 같으면, 사람 손 없이 바로 시간표에 들어갑니다. 수정내역에 "자동 배차완료"로 남고 되돌릴 수 있습니다.</li>
+      </ul>
+        <li><b>시각 재설정안</b>: 새 아이를 끼울 자리가 3분 이상 모자라 보이면, 앞 정류장 원생들의 시각을 당기는 안을 목록으로 보여 줍니다. 선생님이 "이 안으로 넣기"를 눌러야 들어가고, 배차 확정을 눌러야 저장됩니다.</li>
       </ul>
       <div style="margin-top:10px"><b>다음에 붙일 것 (대표님 결정)</b></div>
       <ul>
-        <li>아이가 끼거나 빠져 다른 아이 시각이 바뀔 때, 바뀔 시각 목록을 보여 주고 선생님 확인 후 저장</li>
+        <li>아이가 빠질 때(퇴원) 남은 아이들 시각을 다시 맞추는 안</li>
         <li>차량 요청 화면에 "퇴원" 추가</li>
       </ul>
       <div style="margin-top:10px">쓰면서 이상한 점, 실제 운행과 안 맞는 점을 알려 주세요.</div>
@@ -81,17 +85,17 @@ import { planAutoDispatch } from './autoDispatchSave.js';
 const DAYS = ['월요일', '화요일', '수요일', '목요일', '금요일'];
 const SLOTS = ['4시', '5시'];
 const COLOR = { '1호': '#2563EB', '2호': '#DB2777', '3호': '#059669' };
-const STOPS = [ // 정류장, 호차, 수업 시작 몇 분 전에 태우는지, 안 가는 요일
+const STOPS = [ // 정류장, 호차, 수업 시작 몇 분 전에 태우는지, 안 가는 요일, 요일별로 다른 시각
   ['가나단지 정문', '1호', 50, []], ['다라단지', '1호', 44, ['수요일']], ['마바단지 후문', '1호', 37, []],
-  ['사아단지', '2호', 48, ['화요일']], ['자차단지 정문', '2호', 40, ['수요일', '금요일']], ['카타빌', '2호', 33, []],
+  ['사아단지', '2호', 48, ['화요일'], { 금요일: 43 }], ['자차단지 정문', '2호', 40, ['수요일', '금요일']], ['카타빌', '2호', 33, []],
   ['파하마을', '3호', 45, []], ['거너타운 정문', '3호', 36, ['목요일']],
 ];
 const NEW_STOP = '처음 가는 곳 (새마을아파트)';
 const schedule = Object.fromEntries(DAYS.map(d => [d, []]));
 let seq = 0;
-DAYS.forEach((day, di) => SLOTS.forEach((slot, si) => STOPS.forEach(([stop, vehicle, before, skip], i) => {
+DAYS.forEach((day, di) => SLOTS.forEach((slot, si) => STOPS.forEach(([stop, vehicle, before, skip, special], i) => {
   if (skip.includes(day)) return;
-  const hour = Number(slot[0]) - 1, minute = 60 - before + (di % 2 ? 2 : 0);   // 요일마다 시각이 조금 다르다
+  const hour = Number(slot[0]) - 1, minute = 60 - ((special || {})[day] || before) + (di % 2 ? 2 : 0);   // 요일마다 시각이 조금 다르다
   for (let k = 0; k < 1 + ((i + di + si) % 2); k += 1) {
     seq += 1;
     schedule[day].push({ id: 'e' + seq, slot, vehicle, time: hour + ':' + String(minute).padStart(2, '0'), name: '원생' + seq, location: stop, phone: '', note: '' });
@@ -111,6 +115,7 @@ const requests = [
   makeRequest('수요일', '5시', '다라단지', '', '수요일에는 처음 가는 곳'),
   makeRequest('화요일', '4시', '카타빌', '파하마을', '타는 곳과 내리는 곳의 호차가 다름'),
   makeRequest('월요일', '5시', '', '카타빌', '하차만'),
+  makeRequest('금요일', '5시', '자차단지 정문', '', '끼울 자리가 모자라 다른 원생 시각을 당겨야 할 수 있는 곳'),
   makeRequest('금요일', '5시', NEW_STOP, '', '시간표에 없는 곳'),
 ];
 
@@ -129,7 +134,7 @@ function drawRequests() {
     if (r.status !== '대기중') name.after(el('span', 'done', '배차완료 ' + r.vehicle + ' ' + r.time));
     row.append(el('div', 'sub', '📅 ' + r.day + ' ⏰ ' + r.slot + ' · ' + [r.pickupLocation ? '🚐 ' + r.pickupLocation : '', r.pickupLocation ? (r.dropoffLocation ? '🏠 ' + r.dropoffLocation : '') : '🏠 ' + r.location + ' (하차만)'].filter(Boolean).join(' → ')));
     if (r.hint) row.append(el('div', 'hint', '예: ' + r.hint));
-    if (r.status === '대기중') row.onclick = () => { selected = r.id; form = { pickupVehicle: '1호', dropoffVehicle: '1호', sameVehicle: true, time: r.time === '하차만' ? '하차만' : '' }; drawRequests(); drawWork(); if (window.innerWidth < 820) $('panel').scrollIntoView({ behavior: 'smooth' }); };
+    if (r.status === '대기중') row.onclick = () => { selected = r.id; form = { pickupVehicle: '1호', dropoffVehicle: '1호', sameVehicle: true, time: r.time === '하차만' ? '하차만' : '', timeEdits: {} }; drawRequests(); drawWork(); if (window.innerWidth < 820) $('panel').scrollIntoView({ behavior: 'smooth' }); };
     $('requests').append(row);
   });
 }
@@ -158,8 +163,18 @@ function drawWork() {
     box.append(row, el('div', 'why', '정류장으로 읽은 이름: ' + s.dropoff.stop + (s.dropoff.vehicle ? ' — ' + basisText(s.dropoff) : '')));
   }
   s.notes.forEach(n => box.append(el('div', 'warn', '⚠ ' + n)));
-  if (s.form) { const b = el('button', 'apply', '추천값 넣기'); b.onclick = () => { form = { ...form, ...s.form }; drawWork(); }; box.append(b); }
-  box.append(el('div', 'foot', '지금 시간표의 다른 원생 배차를 보고 낸 초안입니다. 넣은 뒤에도 고칠 수 있고, 저장은 아래 배차 완료를 눌러야 됩니다.'));
+  if (s.form) { const b = el('button', 'apply', '추천값 넣기'); b.onclick = () => { form = { ...form, ...s.form, timeEdits: {} }; drawWork(); }; box.append(b); }
+  if (s.shiftForm && s.pickup.shift) {
+    // 시각 재설정안: 따로 골라야 들어간다
+    const sh = el('div', 'shift'); sh.append(el('div', 'sttl', '시각 재설정안 — 앞 정류장 ' + s.pickup.shift.pull + '분 당기기'));
+    const groups = new Map(); s.pickup.shift.rows.forEach(x => { const k = x.stop + ' ' + x.from + ' → ' + x.to; groups.set(k, (groups.get(k) || 0) + 1); });
+    groups.forEach((n, k) => sh.append(el('div', '', k + ' (' + n + '명)')));
+    sh.append(el('div', '', '새 원생 ' + s.pickup.shift.time));
+    const b = el('button', 'apply2', '이 안으로 넣기 (다른 원생 ' + s.pickup.shift.rows.length + '명 시각도 바뀜)'); b.onclick = () => { form = { ...form, ...s.shiftForm }; drawWork(); }; sh.append(b);
+    sh.append(el('div', 'sfoot', '가정으로 계산한 안입니다. 넣으면 아래 목록에 노란 줄로 표시되고, 배차 확정을 눌러야 저장됩니다. 학부모 안내는 선생님이 판단합니다.'));
+    box.append(sh);
+  }
+  box.append(el('div', 'foot', '지금 시간표의 다른 원생 배차를 보고 낸 초안입니다. 넣은 뒤에도 고칠 수 있고, 저장은 아래 배차 확정을 눌러야 됩니다.'));
   body.append(box);
 
   const vehicles = (label, key) => {
@@ -172,7 +187,7 @@ function drawWork() {
   vehicles(hachaOnly ? '하차 호 선택' : form.sameVehicle ? '호 선택' : '🚐 승차 호 선택', 'pickupVehicle');
   const kids = el('div', 'kids');
   schedule[r.day].filter(e => e.slot === r.slot && e.vehicle === form.pickupVehicle).sort((a, b) => a.time.localeCompare(b.time, 'ko', { numeric: true }))
-    .forEach(e => { const d = el('div'); d.append(el('span', '', e.name + ' · ' + e.location), el('b', '', e.time)); kids.append(d); });
+    .forEach(e => { const to = (form.timeEdits || {})[r.day + '::' + e.id]; const d = el('div', to ? 'new' : ''); d.append(el('span', '', e.name + ' · ' + e.location), el('b', '', to ? e.time + ' → ' + to : e.time)); kids.append(d); });
   if (!kids.children.length) kids.append(el('div', '', '이 호차에 배정된 원생이 없습니다'));
   body.append(el('div', 'small', '같은 시간대 ' + form.pickupVehicle + ' 원생'), kids);
   if (!hachaOnly && !form.sameVehicle) vehicles('🏠 하차 호 선택', 'dropoffVehicle');
@@ -182,8 +197,9 @@ function drawWork() {
   }
   const ready = hachaOnly || /^\d{1,2}:\d{2}$/.test(form.time);
   if (ready) body.append(el('div', 'sum', hachaOnly ? form.pickupVehicle + '에서 하차만' : form.pickupVehicle + '에서 ' + form.time.replace(':', '시 ') + '분 승차' + (form.sameVehicle ? '' : ' · 하차는 ' + form.dropoffVehicle)));
-  const go = el('button', 'go', '✓ 배차 완료 (체험)'); go.disabled = !ready;
+  const go = el('button', 'go', '✅ 배차 확정 (체험)'); go.disabled = !ready;
   go.onclick = () => {
+    Object.entries(form.timeEdits || {}).forEach(([key, to]) => { const found = schedule[r.day].find(e => r.day + '::' + e.id === key); if (found) found.time = to; });
     seq += 1;
     schedule[r.day].push({ id: 'e' + seq, slot: r.slot, vehicle: form.pickupVehicle, time: hachaOnly ? '하차만' : form.time, name: r.name, location: r.location.startsWith(NEW_STOP) ? r.location : (hachaOnly ? '하차만/' + r.location : r.location), phone: '', note: '', ...(hachaOnly ? { ridePart: 'dropoff' } : {}) });
     Object.assign(r, { status: '배차완료', vehicle: form.pickupVehicle, time: hachaOnly ? '하차만' : form.time });
