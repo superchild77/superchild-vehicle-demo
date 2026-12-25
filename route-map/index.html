@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>운행 순서·지도 — 체험 화면</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:-apple-system,'Noto Sans KR','Malgun Gothic',sans-serif;background:#f1f5f9;color:#1e293b;font-size:15px;line-height:1.5}
+  button{font-family:inherit;cursor:pointer}
+  header{background:#1e3a5f;color:#fff;padding:14px 16px} header h1{margin:0;font-size:19px} header p{margin:3px 0 0;font-size:12.5px;opacity:.85} header a{color:#bfdbfe}
+  .notice{background:#fef3c7;border-bottom:2px solid #fcd34d;color:#78350f;padding:9px 16px;font-size:13px;font-weight:600}
+  main{max-width:520px;margin:0 auto;padding:12px}
+  .phone{background:#fff;border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:12px;margin-bottom:14px}
+  .bar{display:flex;gap:4px;margin-bottom:8px} .bar button{flex:1;padding:8px 2px;font-size:14px;border-radius:8px;border:none;background:#f1f5f9;color:#555;font-weight:500}
+  .bar button.on{background:#1e3a5f;color:#fff;font-weight:800}
+  .view button{border:1px solid #cbd5e1;background:#fff;font-weight:600;color:#475569} .view button.on{background:#eff6ff;border-color:#1e3a5f;color:#1e3a5f;font-weight:800}
+  .hours{flex-wrap:wrap} .hours button{flex:1 0 44px;padding:7px 2px;font-size:13px}
+  .info{font-size:13px;font-weight:700;color:#1e3a5f;background:#f1f5f9;padding:7px 9px;border-radius:8px;margin-bottom:8px;line-height:1.4}
+  .mapwrap{position:relative;margin-bottom:6px} .map{height:40vh;min-height:220px;border-radius:8px;overflow:hidden;background:#e8eef4} .map.big{height:68vh} .map svg{display:block;width:100%;height:100%}
+  .size{position:absolute;left:8px;top:8px;padding:5px 10px;font-size:12px;font-weight:700;border:1px solid #cbd5e1;border-radius:8px;background:#fff}
+  .maptag{position:absolute;right:8px;top:8px;font-size:11px;color:#64748b;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px}
+  .fine{font-size:11.5px;color:#6b7280;line-height:1.45;margin-bottom:10px}
+  .run{margin-bottom:16px} .runhead{display:flex;justify-content:space-between;gap:8px;align-items:center;color:#fff;border-radius:8px;padding:6px 10px;font-weight:800;font-size:14px} .runhead span:last-child{font-size:12px;font-weight:600}
+  .flag{font-size:12px;color:#b45309;margin:4px 2px}
+  .visit{display:grid;grid-template-columns:24px 52px 1fr;gap:6px;padding:8px 2px;border-bottom:1px solid #f0f0f0;align-items:start;cursor:pointer} .visit.on{background:#f8fafc}
+  .num{width:22px;height:22px;border-radius:50%;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .time{font-size:14px;font-weight:800;color:#dc2626;line-height:1.5} .time.est{color:#6b7280}
+  .stop{font-size:14px;font-weight:700} .stop small{font-size:11px;font-weight:500;color:#9ca3af;margin-left:6px}
+  .person{font-size:13.5px;margin-top:3px;line-height:1.4} .person span.sub{color:#6b7280;font-size:12px;margin-left:5px}
+  .tag{font-size:10px;font-weight:800;padding:1px 5px;border-radius:4px;margin-right:5px;white-space:nowrap;background:#dbeafe;color:#1d4ed8} .tag.drop{background:#ffedd5;color:#c2410c}
+  .loose{margin-top:6px;padding:6px 8px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px} .loose .ttl{font-size:12px;font-weight:800;color:#92400e;margin-bottom:2px} .loose div.p{font-size:13px;margin-top:3px;line-height:1.4}
+  .absent{margin-top:6px;padding:6px 8px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px} .absent .ttl{font-size:12px;font-weight:800;color:#6b7280;margin-bottom:2px} .absent div.p{font-size:13px;margin-top:3px;color:#9ca3af;text-decoration:line-through}
+  .empty{padding:24px;text-align:center;color:#999;font-size:14px}
+  .slot{background:#f1f5f9;border-radius:8px;padding:6px 10px;font-weight:800;font-size:14px;margin:12px 0 4px} .slot:first-child{margin-top:0}
+  .lrow{display:grid;grid-template-columns:38px 46px 1fr;gap:6px;padding:7px 2px;border-bottom:1px solid #f0f0f0;font-size:13.5px;align-items:center}
+  .lrow .car{color:#fff;border-radius:6px;font-size:12px;font-weight:800;text-align:center;padding:1px 0} .lrow .t{font-weight:800;color:#dc2626} .lrow .where{color:#6b7280;font-size:12px}
+  .card{background:#fff;border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:14px 16px;font-size:13px;color:#475569} .card h2{margin:0 0 6px;font-size:15px;color:#1e293b}
+  ul{margin:6px 0 0;padding-left:20px} li{margin-bottom:4px}
+</style></head>
+<body>
+<header><h1>운행 순서·지도 — 체험 화면</h1><p>차량 관리 앱의 "모바일" 화면에 붙일 보기를 미리 눌러 보는 화면입니다 (검토용) · <a href="../">자동 추천 체험 화면</a></p></header>
+<div class="notice">⚠ 여기 나오는 원생·정류장·시간표·지도는 모두 지어낸 것입니다. 실제 자료가 아니고, 읽기만 하는 화면이라 눌러도 아무것도 저장되지 않습니다.</div>
+<main>
+  <div class="phone" id="app"></div>
+  <div class="card"><h2>이 화면이 하는 일</h2>
+    <ul>
+      <li>차량은 한 바퀴에 <b>앞 수업을 마친 아이를 내려 주고(하차) → 다음 수업 아이를 태웁니다(승차)</b>. 그 한 바퀴를 호차별로, 들르는 순서대로 보여 줍니다.</li>
+      <li><b>승차 호차·시각은 시간표에 적힌 값 그대로</b>입니다 (빨간 시각).</li>
+      <li><b>하차는 시간표에 시각이 없습니다.</b> 태우는 정류장에서 같이 내리면 그 시각, 내리기만 하는 정류장은 지도 거리로 가장 덜 돌아가는 자리에 끼운 <b>계산값</b>이라 "약"을 붙였습니다 (회색 시각). 실제 순서는 차량 선생님이 정합니다.</li>
+      <li>정류장을 누르면 지도에서 그 자리가 표시됩니다. "지도 크게"로 지도를 키울 수 있습니다.</li>
+      <li>장소를 읽지 못했거나 승차 시각이 없는 줄은 <b>"순서에 넣지 못한 원생"</b>, 그날 결석 등은 <b>"오늘 안 타는 원생"</b>으로 따로 모읍니다.</li>
+      <li>"수업별 목록"은 지금 앱의 모바일 화면과 같은 방식의 목록입니다 (그대로 둡니다).</li>
+    </ul>
+    <div style="margin-top:10px">실제 앱에서는 이 약도 자리에 <b>카카오 지도</b>가 나오고, 가경점 실제 정류장과 로그인한 직원에게만 보이는 원생 이름이 나옵니다. 묶는 계산은 앱에 붙인 것과 같은 코드입니다.</div>
+    <div style="margin-top:6px">쓰면서 이상한 점, 실제 운행과 안 맞는 점을 알려 주세요.</div>
+  </div>
+</main>
+<script type="module">
+import { buildRouteModel, buildRuns, pinFor, runLabel } from '../vehicleRoute.js';
+
+// ───── 지어낸 정류장·약도 (좌표도 지어낸 값) ─────
+const DAYS = ['월요일', '화요일', '수요일', '목요일', '금요일'];
+const SLOTS = ['2시', '3시', '4시', '5시', '6시', '7시', '8시'];
+const COLOR = { '1호': '#2563EB', '2호': '#DB2777', '3호': '#059669' };
+const STOPS = [ // 시간표에 적는 글자, 호차, 수업 시작 몇 분 전에 태우는지, 약도 위치
+  ['다라단지', '1호', 44, [36.611, 127.42]], ['마바단지 후문', '1호', 38, [36.602, 127.424]], ['사아빌', '1호', 31, [36.596, 127.415]], ['가나단지 정문', '1호', 25, [36.606, 127.412]],
+  ['자차단지 정문', '2호', 46, [36.592, 127.392]], ['카타빌', '2호', 40, [36.585, 127.385]], ['파하마을', '2호', 34, [36.583, 127.398]], ['거너타운', '2호', 27, [36.59, 127.404]],
+  ['더러단지', '3호', 45, [36.609, 127.395]], ['머버단지 후문', '3호', 39, [36.617, 127.388]], ['서어마을', '3호', 32, [36.62, 127.401]], ['저처빌', '3호', 25, [36.612, 127.406]],
+];
+const PINS = { academy: [36.6, 127.4], pace: { a: 2.7, b: 2.42, n: 0 }, stops: {} }; // pace: 직선 1km당 약 2.4분 + 기본 2.7분
+for (const [text, , , at] of STOPS) PINS.stops[text.replace(/ (정문|후문)$/, '')] = { at, gates: {} };
+
+// ───── 지어낸 시간표 ─────
+const DAYSETS = [['월요일', '수요일', '금요일'], ['화요일', '목요일'], DAYS];
+const schedule = Object.fromEntries(DAYS.map(d => [d, []]));
+let seq = 0;
+const add = (days, slot, vehicle, time, location, extra = {}) => {
+  seq += 1;
+  const name = '원생' + String(seq).padStart(2, '0');
+  for (const day of days) schedule[day].push({ id: 'k' + seq, slot, vehicle, time, name, location, phone: '', note: '', ...extra });
+};
+STOPS.forEach(([text, vehicle, before], s) => SLOTS.forEach((slot, k) => {
+  const h = (s * 7 + k * 13 + 5) % 10;
+  const count = h < 3 ? 0 : h < 8 ? 1 : 2;
+  const time = (Number(slot[0]) - 1) + ':' + String(60 - before).padStart(2, '0');
+  for (let i = 0; i < count; i += 1) add(DAYSETS[(s + k + i) % 3], slot, vehicle, time, text);
+}));
+add(DAYS, '5시', '2호', '4:24', '새마을상가');                                   // 약도에 위치가 없는 곳
+add(['월요일', '수요일', '금요일'], '4시', '1호', '3:35', '승차만/가나단지 정문');   // 올 때만 탄다
+add(['화요일', '목요일'], '4시', '3호', '', '하차만/서어마을');                     // 갈 때만 탄다
+add(DAYS, '5시', '1호', '4:35', '가나단지 정문/하차.사아빌');                      // 타는 곳과 내리는 곳이 다르다
+add(['월요일', '화요일', '수요일'], '6시', '3호', '', '저처빌');                    // 승차 시각이 아직 없다
+add(DAYS, '5시', '3호', '4:21', '머버단지 후문', { off: { 월요일: '결석', 수요일: '결석' } });
+add(DAYS, '4시', '2호', '3:20', '카타빌', { off: { 화요일: '하차없음', 금요일: '하차없음' } });
+add(['목요일'], '6시', '1호', '5:22', '마바단지 후문', { isBogang: true });
+
+const model = buildRouteModel({ schedule, days: DAYS, pins: PINS });
+
+// ───── 화면 ─────
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const svg = (tag, attrs = {}, text) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (text != null) e.textContent = text; return e; };
+const today = new Date().getDay();
+const state = { day: DAYS[today >= 1 && today <= 5 ? today - 1 : 0], veh: '전체', view: 'route', hour: null, big: false, focus: '' };
+const app = document.getElementById('app');
+const bar = (cls, items, current, pick, testid) => {
+  const box = el('div', 'bar ' + cls);
+  for (const [value, label] of items) {
+    const b = el('button', value === current ? 'on' : '', label);
+    if (testid) b.dataset.testid = testid;
+    b.onclick = () => pick(value);
+    box.append(b);
+  }
+  return box;
+};
+const set = patch => { Object.assign(state, patch); render(); };
+
+let lastMap = null;
+const drawMap = () => {
+  if (!lastMap) return;
+  const { box, shown } = lastMap;
+  box.textContent = '';
+  const [w, h] = [box.clientWidth, box.clientHeight];
+  if (!w || !h) return;
+  const [lat0, lng0] = PINS.academy;
+  const kx = 111.32 * Math.cos(lat0 * Math.PI / 180), ky = 110.57; // 1도 → km
+  const km = at => [(at[1] - lng0) * kx, -(at[0] - lat0) * ky];
+  const all = [PINS.academy, ...Object.values(PINS.stops).map(s => s.at)].map(km);
+  const xs = all.map(p => p[0]), ys = all.map(p => p[1]);
+  const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const pad = 30;
+  const scale = Math.min((w - 2 * pad) / (maxX - minX), (h - 2 * pad - 10) / (maxY - minY));
+  const [ox, oy] = [(w - (maxX - minX) * scale) / 2, (h - (maxY - minY) * scale) / 2];
+  const xy = at => { const [x, y] = km(at); return [ox + (x - minX) * scale, oy + (y - minY) * scale]; };
+  const root = svg('svg', { viewBox: `0 0 ${w} ${h}`, role: 'img', 'aria-label': '지어낸 약도' });
+  for (let g = 40; g < Math.max(w, h); g += 40) { // 모눈 (도로가 아니다)
+    root.append(svg('line', { x1: g, y1: 0, x2: g, y2: h, stroke: '#dbe3ec', 'stroke-width': 1 }), svg('line', { x1: 0, y1: g, x2: w, y2: g, stroke: '#dbe3ec', 'stroke-width': 1 }));
+  }
+  for (const [name, s] of Object.entries(PINS.stops)) {
+    const [x, y] = xy(s.at);
+    root.append(svg('circle', { cx: x, cy: y, r: 3.5, fill: '#94a3b8' }), svg('text', { x, y: y + 24, 'text-anchor': 'middle', 'font-size': 10, fill: '#475569', stroke: '#e8eef4', 'stroke-width': 3, 'paint-order': 'stroke' }, name));
+  }
+  const [ax, ay] = xy(PINS.academy);
+  let ring = null;
+  shown.forEach(run => {
+    const color = COLOR[run.vehicle] || '#6b7280';
+    const path = [[ax, ay]];
+    const marks = [];
+    run.visits.forEach((v, i) => {
+      const pin = pinFor(PINS, v.stop, v.gate);
+      if (!pin) return;
+      const [x, y] = xy(pin.at);
+      path.push([x, y]);
+      marks.push([x, y, i + 1]);
+      if (state.focus === run.vehicle + '|' + v.stop) ring = [x, y, color];
+    });
+    if (path.length > 1) root.append(svg('polyline', { points: path.map(p => p.join(',')).join(' '), fill: 'none', stroke: color, 'stroke-width': 4, 'stroke-opacity': 0.75, 'stroke-linejoin': 'round' }));
+    for (const [x, y, n] of marks) {
+      const g = svg('g', { 'data-mark': '1' });
+      g.append(svg('circle', { cx: x, cy: y, r: 12, fill: color, stroke: '#fff', 'stroke-width': 2 }), svg('text', { x, y: y + 4, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 700, fill: '#fff' }, n));
+      root.append(g);
+    }
+  });
+  if (ring) root.append(svg('circle', { cx: ring[0], cy: ring[1], r: 19, fill: 'none', stroke: ring[2], 'stroke-width': 3, 'data-ring': '1' }));
+  root.append(svg('rect', { x: ax - 17, y: ay - 11, width: 34, height: 22, rx: 6, fill: '#111827', stroke: '#fff', 'stroke-width': 2 }), svg('text', { x: ax, y: ay + 4, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 700, fill: '#fff' }, '학원'));
+  root.append(svg('line', { x1: 12, y1: h - 12, x2: 12 + scale, y2: h - 12, stroke: '#334155', 'stroke-width': 3 }), svg('text', { x: 16 + scale, y: h - 8, 'font-size': 10, fill: '#334155' }, '1km'));
+  box.append(root);
+};
+window.addEventListener('resize', drawMap);
+
+const person = (p, sub) => {
+  const row = el('div', 'person');
+  row.dataset.testid = 'route-person';
+  row.append(el('span', 'tag' + (p.kind === '하차' ? ' drop' : ''), p.kind), el('b', '', p.name), el('span', 'sub', sub));
+  return row;
+};
+
+const renderRoute = entries => {
+  const runs = buildRuns({ entries, date: '2026-12-28', model, absenceType: entry => (entry.off || {})[state.day] || '' });
+  const hours = [...new Set(runs.map(r => r.hour))];
+  const now = new Date().getHours();
+  const hour = state.hour !== null && hours.includes(state.hour) ? state.hour : (hours.find(x => x >= now) ?? hours[0] ?? null);
+  app.append(bar('hours', hours.map(x => [x, x + '시대']), hour, value => set({ hour: value, focus: '' }), 'route-hour'));
+  if (hour === null) { app.append(el('div', 'empty', '데이터 없음')); lastMap = null; return; }
+  const shown = runs.filter(r => r.hour === hour && (state.veh === '전체' || r.vehicle === state.veh));
+  const info = el('div', 'info', runLabel(hour, shown.reduce((n, r) => n + r.dropCount, 0), shown.reduce((n, r) => n + r.pickCount, 0)));
+  info.dataset.testid = 'route-info';
+  const wrap = el('div', 'mapwrap');
+  const box = el('div', 'map' + (state.big ? ' big' : ''));
+  box.dataset.testid = 'route-map-box';
+  const size = el('button', 'size', state.big ? '지도 작게' : '지도 크게');
+  size.dataset.testid = 'route-map-size';
+  size.onclick = () => set({ big: !state.big });
+  wrap.append(box, size, el('div', 'maptag', '지어낸 약도'));
+  app.append(info, wrap, el('div', 'fine', '승차 시각은 시간표 그대로입니다. 하차는 시간표에 시각이 없어, 지도 핀 거리로 끼운 계산값을 "약"으로 적었습니다. 실제 순서는 차량 선생님 판단을 따릅니다. 지도의 선은 곧게 이은 것이고 실제 도로가 아닙니다.'));
+  if (!shown.length) app.append(el('div', 'empty', '이 시간대에 이 호차의 운행이 없습니다.'));
+  for (const run of shown) {
+    const color = COLOR[run.vehicle] || '#6b7280';
+    const card = el('div', 'run');
+    card.dataset.testid = 'route-run';
+    const head = el('div', 'runhead');
+    head.style.background = color;
+    head.append(el('span', '', run.vehicle), el('span', '', `정류장 ${run.visits.length}곳 · 하차 ${run.dropCount}명 · 승차 ${run.pickCount}명`));
+    card.append(head);
+    for (const f of run.flags) card.append(el('div', 'flag', '⚠ ' + f));
+    run.visits.forEach((v, i) => {
+      const pin = pinFor(PINS, v.stop, v.gate);
+      const key = run.vehicle + '|' + v.stop;
+      const row = el('div', 'visit' + (state.focus === key ? ' on' : ''));
+      row.dataset.testid = 'route-visit';
+      if (pin) row.onclick = () => { state.focus = state.focus === key ? '' : key; for (const r of app.querySelectorAll('.visit')) r.classList.toggle('on', r === row && state.focus === key); drawMap(); };
+      const num = el('div', 'num', i + 1);
+      num.style.background = pin ? color : '#9ca3af';
+      const body = el('div');
+      const stop = el('div', 'stop', v.stop + (v.gate ? ' ' + v.gate : ''));
+      if (!pin) stop.append(el('small', '', '지도 핀 없음'));
+      body.append(stop);
+      for (const p of v.people) body.append(person(p, p.slot + (p.makeup ? ' · 보강' : '')));
+      row.append(num, el('div', 'time' + (v.estimated ? ' est' : ''), (v.estimated ? '약 ' : '') + v.time), body);
+      card.append(row);
+    });
+    if (run.loose.length) {
+      const box2 = el('div', 'loose');
+      box2.dataset.testid = 'route-loose';
+      box2.append(el('div', 'ttl', '순서에 넣지 못한 원생 (직접 확인)'));
+      for (const p of run.loose) { const row = el('div', 'p'); row.append(el('span', 'tag' + (p.kind === '하차' ? ' drop' : ''), p.kind), el('b', '', p.name), el('span', 'sub', ` ${p.slot} · ${p.place || '장소 없음'} · ${p.why}`)); box2.append(row); }
+      card.append(box2);
+    }
+    if (run.absent.length) {
+      const box3 = el('div', 'absent');
+      box3.dataset.testid = 'route-absent';
+      box3.append(el('div', 'ttl', '오늘 안 타는 원생'));
+      for (const p of run.absent) box3.append(el('div', 'p', `${p.kind} · ${p.name} · ${p.slot} (${p.why})`));
+      card.append(box3);
+    }
+    app.append(card);
+  }
+  lastMap = { box, shown };
+};
+
+const renderList = entries => {
+  lastMap = null;
+  const minutes = e => { const [a, b] = String(e.time || '').split(':').map(Number); return Number.isFinite(a) && Number.isFinite(b) ? a * 60 + b : 9999; };
+  let any = false;
+  for (const slot of SLOTS) {
+    const rows = entries.filter(e => e.slot === slot && (state.veh === '전체' || e.vehicle === state.veh)).sort((a, b) => (a.vehicle < b.vehicle ? -1 : a.vehicle > b.vehicle ? 1 : minutes(a) - minutes(b)));
+    if (!rows.length) continue;
+    any = true;
+    app.append(el('div', 'slot', `${slot} (${rows.length}명)`));
+    for (const e of rows) {
+      const row = el('div', 'lrow');
+      const car = el('div', 'car', e.vehicle);
+      car.style.background = COLOR[e.vehicle] || '#6b7280';
+      const who = el('div');
+      who.append(el('b', '', e.name), el('div', 'where', e.location + ((e.off || {})[state.day] ? ` · ${(e.off || {})[state.day]}` : '')));
+      row.append(car, el('div', 't', e.time || '-'), who);
+      app.append(row);
+    }
+  }
+  if (!any) app.append(el('div', 'empty', '데이터 없음'));
+};
+
+function render() {
+  app.textContent = '';
+  app.append(
+    bar('', DAYS.map(d => [d, d[0]]), state.day, value => set({ day: value, focus: '' }), 'day'),
+    bar('', ['전체', '1호', '2호', '3호'].map(v => [v, v]), state.veh, value => set({ veh: value, focus: '' }), 'veh'),
+  );
+  const view = bar('view', [['list', '수업별 목록'], ['route', '운행 순서·지도']], state.view, value => set({ view: value }));
+  view.children[0].dataset.testid = 'mobile-view-list';
+  view.children[1].dataset.testid = 'mobile-view-route';
+  app.append(view);
+  const entries = schedule[state.day] || [];
+  if (state.view === 'route') renderRoute(entries); else renderList(entries);
+  drawMap();
+}
+render();
+</script>
+</body></html>

@@ -310,7 +310,7 @@ export const tripMinutes = (model, a, b) => {
  * 정류장마다 "가장 덜 돌아가고, 너무 늦게 내리지 않고, 다음 승차·52분 도착을 넘기지 않는" 자리를 고른다.
  * → { times: Map(정류장 → 시각), tight(모자란 분), eta(학원 도착 예상), km(동선 직선 길이) }
  */
-const routeDrops = (model, base, anchors, stops) => {
+export const routeDrops = (model, base, anchors, stops) => {
   const depart = base + DEPART_MINUTE;
   const far = model.legDefault + 1;
   const T = (a, b) => tripMinutes(model, a, b) ?? (a === ACADEMY || b === ACADEMY ? ACADEMY_LEG_MINUTES : far);
