@@ -48,6 +48,7 @@
       <li>정류장을 누르면 지도에서 그 자리가 표시됩니다. "지도 크게"로 지도를 키울 수 있습니다.</li>
       <li>장소를 읽지 못했거나 승차 시각이 없는 줄은 <b>"순서에 넣지 못한 원생"</b>, 그날 결석 등은 <b>"오늘 안 타는 원생"</b>으로 따로 모읍니다.</li>
       <li>"수업별 목록"은 지금 앱의 모바일 화면과 같은 방식의 목록입니다 (그대로 둡니다).</li>
+      <li><b>토요일</b>은 오전 수업(9시~1시)이라 8시대~14시대 운행으로 나옵니다.</li>
     </ul>
     <div style="margin-top:10px">실제 앱에서는 이 약도 자리에 <b>카카오 지도</b>가 나오고, 가경점 실제 정류장과 로그인한 직원에게만 보이는 원생 이름이 나옵니다. 묶는 계산은 앱에 붙인 것과 같은 코드입니다.</div>
     <div style="margin-top:6px">쓰면서 이상한 점, 실제 운행과 안 맞는 점을 알려 주세요.</div>
@@ -57,8 +58,12 @@
 import { buildRouteModel, buildRuns, pinFor, runLabel } from '../vehicleRoute.js';
 
 // ───── 지어낸 정류장·약도 (좌표도 지어낸 값) ─────
-const DAYS = ['월요일', '화요일', '수요일', '목요일', '금요일'];
+const WEEKDAYS = ['월요일', '화요일', '수요일', '목요일', '금요일'];
+const DAYS = [...WEEKDAYS, '토요일'];
 const SLOTS = ['2시', '3시', '4시', '5시', '6시', '7시', '8시'];
+const SATURDAY_SLOTS = ['9시', '10시', '11시', '12시', '1시']; // 토요일은 오전 수업
+const slotsFor = day => (day === '토요일' ? SATURDAY_SLOTS : SLOTS);
+const pickupHour = slot => ((parseInt(slot, 10) + 10) % 12) + 1; // 수업 한 시간 전: '5시' → 4, '1시' → 12, '12시' → 11
 const COLOR = { '1호': '#2563EB', '2호': '#DB2777', '3호': '#059669' };
 const STOPS = [ // 시간표에 적는 글자, 호차, 수업 시작 몇 분 전에 태우는지, 약도 위치
   ['다라단지', '1호', 44, [36.611, 127.42]], ['마바단지 후문', '1호', 38, [36.602, 127.424]], ['사아빌', '1호', 31, [36.596, 127.415]], ['가나단지 정문', '1호', 25, [36.606, 127.412]],
@@ -69,7 +74,7 @@ const PINS = { academy: [36.6, 127.4], pace: { a: 2.7, b: 2.42, n: 0 }, stops: {
 for (const [text, , , at] of STOPS) PINS.stops[text.replace(/ (정문|후문)$/, '')] = { at, gates: {} };
 
 // ───── 지어낸 시간표 ─────
-const DAYSETS = [['월요일', '수요일', '금요일'], ['화요일', '목요일'], DAYS];
+const DAYSETS = [['월요일', '수요일', '금요일'], ['화요일', '목요일'], WEEKDAYS];
 const schedule = Object.fromEntries(DAYS.map(d => [d, []]));
 let seq = 0;
 const add = (days, slot, vehicle, time, location, extra = {}) => {
@@ -80,17 +85,28 @@ const add = (days, slot, vehicle, time, location, extra = {}) => {
 STOPS.forEach(([text, vehicle, before], s) => SLOTS.forEach((slot, k) => {
   const h = (s * 7 + k * 13 + 5) % 10;
   const count = h < 3 ? 0 : h < 8 ? 1 : 2;
-  const time = (Number(slot[0]) - 1) + ':' + String(60 - before).padStart(2, '0');
+  const time = pickupHour(slot) + ':' + String(60 - before).padStart(2, '0');
   for (let i = 0; i < count; i += 1) add(DAYSETS[(s + k + i) % 3], slot, vehicle, time, text);
 }));
-add(DAYS, '5시', '2호', '4:24', '새마을상가');                                   // 약도에 위치가 없는 곳
+add(WEEKDAYS, '5시', '2호', '4:24', '새마을상가');                                   // 약도에 위치가 없는 곳
 add(['월요일', '수요일', '금요일'], '4시', '1호', '3:35', '승차만/가나단지 정문');   // 올 때만 탄다
 add(['화요일', '목요일'], '4시', '3호', '', '하차만/서어마을');                     // 갈 때만 탄다
-add(DAYS, '5시', '1호', '4:35', '가나단지 정문/하차.사아빌');                      // 타는 곳과 내리는 곳이 다르다
+add(WEEKDAYS, '5시', '1호', '4:35', '가나단지 정문/하차.사아빌');                      // 타는 곳과 내리는 곳이 다르다
 add(['월요일', '화요일', '수요일'], '6시', '3호', '', '저처빌');                    // 승차 시각이 아직 없다
-add(DAYS, '5시', '3호', '4:21', '머버단지 후문', { off: { 월요일: '결석', 수요일: '결석' } });
-add(DAYS, '4시', '2호', '3:20', '카타빌', { off: { 화요일: '하차없음', 금요일: '하차없음' } });
+add(WEEKDAYS, '5시', '3호', '4:21', '머버단지 후문', { off: { 월요일: '결석', 수요일: '결석' } });
+add(WEEKDAYS, '4시', '2호', '3:20', '카타빌', { off: { 화요일: '하차없음', 금요일: '하차없음' } });
 add(['목요일'], '6시', '1호', '5:22', '마바단지 후문', { isBogang: true });
+// 토요일 (오전 수업, 토요일만 다니는 원생)
+STOPS.forEach(([text, vehicle, before], s) => SATURDAY_SLOTS.forEach((slot, k) => {
+  const h = (s * 3 + k * 7 + 1) % 10;
+  const count = h < 4 ? 0 : h < 9 ? 1 : 2;
+  const time = pickupHour(slot) + ':' + String(60 - before).padStart(2, '0');
+  for (let i = 0; i < count; i += 1) add(['토요일'], slot, vehicle, time, text);
+}));
+add(['토요일'], '10시', '2호', '9:24', '새마을상가');
+add(['토요일'], '9시', '3호', '', '하차만/서어마을');
+add(['토요일'], '11시', '1호', '10:29', '사아빌', { off: { 토요일: '결석' } });
+add(['토요일'], '12시', '2호', '11:20', '카타빌', { isBogang: true });
 
 const model = buildRouteModel({ schedule, days: DAYS, pins: PINS });
 
@@ -98,7 +114,7 @@ const model = buildRouteModel({ schedule, days: DAYS, pins: PINS });
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const svg = (tag, attrs = {}, text) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (text != null) e.textContent = text; return e; };
 const today = new Date().getDay();
-const state = { day: DAYS[today >= 1 && today <= 5 ? today - 1 : 0], veh: '전체', view: 'route', hour: null, big: false, focus: '' };
+const state = { day: DAYS[today >= 1 && today <= 6 ? today - 1 : 0], veh: '전체', view: 'route', hour: null, big: false, focus: '' };
 const app = document.getElementById('app');
 const bar = (cls, items, current, pick, testid) => {
   const box = el('div', 'bar ' + cls);
@@ -239,7 +255,7 @@ const renderList = entries => {
   lastMap = null;
   const minutes = e => { const [a, b] = String(e.time || '').split(':').map(Number); return Number.isFinite(a) && Number.isFinite(b) ? a * 60 + b : 9999; };
   let any = false;
-  for (const slot of SLOTS) {
+  for (const slot of slotsFor(state.day)) {
     const rows = entries.filter(e => e.slot === slot && (state.veh === '전체' || e.vehicle === state.veh)).sort((a, b) => (a.vehicle < b.vehicle ? -1 : a.vehicle > b.vehicle ? 1 : minutes(a) - minutes(b)));
     if (!rows.length) continue;
     any = true;
